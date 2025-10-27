@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NPI TEST MONITORING</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Variáveis de Cores */
+        :root {
+            --color-background-dark: #404855;
+            --color-background-light: #f8f9fa;
+            --color-text-dark: #343a40;
+            --color-text-light: #ffffff;
+            --color-highlight: #e44858;
+            --color-ok: #81d695;
+            --color-progress-running: #ebc75c;
+            --color-pendente: #e43d4e;
+            --color-neutral: #adb5bd;
+            --color-pv: #a4db93;
+            --color-pmp: #aeafb1;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--color-background-light);
+            color: var(--color-text-dark);
+            transition: all 0.3s ease;
+        }
+        header {
+            background-color: var(--color-background-dark);
+            color: var(--color-text-light);
+            padding: 5px 40px;
+            display: flex;
+            align-items: center;
+            border-bottom: 5px solid var(--color-highlight);
+        }
+        
+        /* NOVO ESTILO PARA O LOGO */
+        .lg-logo-png {
+            margin-right: 10px;
+            flex-shrink: 0; 
+            width: 150px; 
+            height: auto;
+        }
+
+        .lg-text {
+            color: var(--color-text-light); /* Branco */
+            font-size: 2.5em; /* Tamanho da fonte, ajuste se necessário */
+            font-weight: bold;
+            margin-right: 30px; /* Espaço entre "LG" e o "NPI TEST MONITORING" */
+            flex-shrink: 0; /* Impede que o texto "LG" encolha */
+        }
+
+        .header-content-group {
+            flex-grow: 1; /* Permite que este grupo ocupe o espaço restante */
+            margin-left: 20px;        
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.8em;
+            letter-spacing: 2px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            background-color: var(--color-background-dark);
+            border-bottom: 2px solid var(--color-highlight);
+        }
+        .tab-button {
+            background-color: transparent;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            color: var(--color-text-light);
+            border-bottom: 3px solid transparent;
+            transition: border-bottom 0.3s, color 0.3s;
+        }
+        .tab-button:hover:not(.active) {
+            color: var(--color-highlight);
+        }
+        .tab-button.active {
+            color: var(--color-text-light);
+            background-color: var(--color-highlight);
+            border-bottom: 3px solid var(--color-highlight);
+        }
+        .tab-content {
+            display: none;
+            padding-top: 20px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .tab-content h2 {
+            border-left: 5px solid var(--color-highlight);
+            padding-left: 10px;
+            margin-top: 10px; /* NOVO: Adiciona uma pequena margem superior */
+            margin-bottom: 20px;
+            color: var(--color-text-dark);
+        }
+        /* ESTILOS PARA MODEL OVERVIEW */
+        #overview-content {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 20px; 
+        }
+        #model-overview-cards {
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        /* ESTILO PARA CADA CARD NA VISÃO GERAL */
+        .model-progress-card {
+            background-color: var(--color-text-light);
+            padding: 20px;
+            padding-bottom: 0; /* Ajuste para colocar a barra no rodapé */
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid var(--color-neutral); /* Mantém a borda neutra */
+            border-top: 15px solid var(--color-highlight); /* ADICIONADO: Borda superior vermelha */
+            overflow: hidden; 
+            position: relative;
+        }
+        .model-progress-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+        }
+        .model-card-content {
+            padding-bottom: 10px; /* Reduzido para aproximar a barra */
+        }
+        .model-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .model-name {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        .model-progress-percent {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        /* NOVO ESTILO: BARRA DE PROGRESSO PROEMINENTE */
+        .model-progress-strip {
+            height: 10px; /* Altura notável */
+            width: 100%;
+            background-color: #e9ecef; /* Fundo cinza claro */
+            overflow: hidden;
+            margin-top: 10px; /* Espaço entre o texto e a barra */
+            border-radius: 5px; /* Bordas arredondadas na strip */
+        }
+        .model-progress-bar-fill {
+            height: 100%;
+            transition: width 0.5s ease-out;
+            border-radius: 5px; /* Mantém o arredondamento */
+        }
+        /* FIM NOVO ESTILO */
+
+        /* ESTILO PARA GRÁFICO */
+        #overview-chart-container {
+            width: 100%;
+            max-width: 320px;
+            flex-shrink: 0; 
+            background-color: var(--color-text-light);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            min-height: 350px; 
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            border: 1px solid var(--color-neutral); /* Mantém a borda neutra */
+            border-top: 15px solid var(--color-highlight);
+            margin: 0;
+        }
+        #overview-metrics-container {
+            display: flex;
+            flex-direction: column; /* Organiza os 3 cards verticalmente */
+            gap: 10px;
+            padding-top: 10px;
+        }
+        .legend-metric-card {
+            background-color: var(--color-background-light);
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--color-neutral); /* Borda cinza geral */
+            border-top: 15px solid var(--color-neutral); /* Borda superior cinza claro */
+            font-size: 0.9em;
+        }
+        .legend-metric-card strong {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        #chart-legend {
+            display: none !important; /* Esconde o container de legenda antigo */
+        }
+        #doughnutChart {
+             max-height: 200px; 
+             margin-bottom: 10px;
+        }
+        /* FIM ESTILOS PARA MODEL OVERVIEW */
+
+        /* ESTILOS DE BADGES E MÉTRICAS */
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+            color: var(--color-text-light);
+            display: inline-block;
+        }
+        .status-ok {
+            background-color: var(--color-ok);
+        }
+        .status-running {
+            background-color: var(--color-progress-running);
+            color: var(--color-text-dark);
+        }
+        .status-pendente {
+            background-color: var(--color-pendente);
+        }
+        .metric-cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        /* FIM ESTILOS DE BADGES E MÉTRICAS */
+        
+        /* RESTAURAÇÃO DOS ESTILOS DE CARTÃO DE DETALHE */
+        #model-test-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+        .test-detail-card {
+            background-color: var(--color-text-light);
+            padding: 15px; 
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--color-neutral); /* ADICIONA BORDA CINZA */
+            border-left: 5px solid var(--color-neutral); /* Cor da barra lateral será definida por JS */
+            transition: all 0.2s;
+        }
+        .test-card-title {
+            font-size: 0.9em; 
+            color: var(--color-secondary);
+            margin-bottom: 5px; 
+            font-weight: bold;
+        }
+        .test-detail-card .card-body p {
+            font-size: 0.9em; 
+            margin: 8px 0; 
+            line-height: 1.4; 
+            color: #333;
+        }
+        .test-detail-card .card-footer {
+            font-size: 0.8em; 
+            color: var(--color-neutral);
+            margin-top: 10px; 
+            padding-top: 5px; 
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+        }
+        /* FIM RESTAURAÇÃO */
+        
+        .filter-area {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            padding: 15px;
+            background-color: #e9ecef;
+            border-radius: 8px;
+        }
+        .filter-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+        .filter-group select {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid var(--color-neutral);
+            min-width: 200px;
+            cursor: pointer;
+        }
+        
+        .filter-group select[multiple] {
+            height: 150px; 
+            min-width: 250px;
+        }
+        
+        .segmented-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        /* NOVO BLOCO A SER ADICIONADO */
+        .segmented-card {
+            /* Pegue as propriedades de layout que estavam no hover e traga para cá */
+            background-color: #fff;
+            padding: 15px; 
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); /* Sombra base mais suave */
+            border: 1px solid transparent; 
+            transition: box-shadow 0.2s, border-color 0.2s; 
+            cursor: pointer;
+            position: relative; /* Essencial para a flutuação da sombra */
+            z-index: 1;
+}
+        .segmented-card:hover {
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.3); /* Sombra mais destacada */
+            z-index: 2; /* Flutua acima dos vizinhos */
+        }
+        .metric-label {
+            font-size: 0.85em;
+            color: var(--color-text-dark);
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .metric-seg-value {
+            font-size: 1.6em;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        .progress-bar-seg-container {
+            height: 6px;
+            background-color: #e9ecef;
+            border-radius: 3px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .progress-bar-seg {
+            height: 100%;
+            transition: width 0.5s ease-out;
+        }
+        
+        .card-grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .test-item-card {
+            background-color: var(--color-text-light);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            border-left: 5px solid var(--color-neutral);
+            transition: all 0.2s;
+            border: 1px solid var(--color-neutral); /* ADICIONA BORDA CINZA */
+        }
+        .test-item-card:hover {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        .test-item-card .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        .test-item-card .card-header strong {
+            color: var(--color-text-dark);
+            font-size: 1.1em;
+        }
+        .test-item-card .card-body p {
+            font-size: 0.9em;
+            margin: 8px 0;
+            color: #333;
+        }
+        .test-item-card .card-body p strong {
+            color: #000;
+        }
+        .test-item-card .card-footer {
+            font-size: 0.8em;
+            color: var(--color-neutral);
+            margin-top: 10px;
+            padding-top: 5px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+        }
+        /* MANTÉM A BORDA ESQUERDA COLORIDA */
+        .test-item-card.test-status-progress {
+            border-left-color: var(--color-progress-running);
+        }
+        .test-item-card.test-status-pendente {
+            border-left-color: var(--color-pendente);
+        }
+        .test-item-card.test-status-ok {
+            border-left-color: var(--color-ok);
+        }
+        
+    </style>
+</head>
+<body onload="init()">
+    <header>
+        
+        <img src="lglogo.png" alt="Logo LG" class="lg-logo-png" style="width: 50px; height: auto;"/>
+
+        <span class="lg-text">LG</span> 
+
+        <div class="header-content-group">
+            <h1>NPI TEST MONITORING</h1>
+        </div>
+    </header>
+    <div class="container">
+        <div class="tabs">
+            <button class="tab-button" id="tab_todos" onclick="showTab(event, 'todos')">Running</button>
+            <button class="tab-button" id="tab_visao_modelo" onclick="showTab(event, 'visao_modelo')">Model Overview</button>
+            <button class="tab-button active" id="tab_monitoramento" onclick="showTab(event, 'monitoramento')">Active Monitoring</button>
+            <button class="tab-button" id="tab_historico" onclick="showTab(event, 'historico')">Test History (OK)</button>
+        </div>
+        <div id="todos" class="tab-content">
+            <h2>Running Tests</h2>
+            <div class="filter-area">
+                <div class="filter-group">
+                    <label for="modeloSelect_Todos">Filter by Model (Ctrl/Cmd + Click for multiple)</label>
+                    <select id="modeloSelect_Todos" multiple>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="statusSelect_Todos">Filter by Status</label>
+                    <select id="statusSelect_Todos">
+                        <option value="">All Statuses</option>
+                        <option value="PROGRESS">Running</option>
+                        <option value="PENDING">Pendente/Hold</option>
+                    </select>
+                </div>
+            </div>
+            <div id="cardContainer_Todos" class="card-grid-container"></div>
+        </div>
+        <div id="visao_modelo" class="tab-content">
+            <div id="alert-bar-overview"
+                style="background-color: var(--color-pendente); color: var(--color-text-light); padding:10px 20px; border-radius: 5px; margin-bottom: 20px; font-weight: bold; display: none;">
+                ALERT: <span id="alertCountOverview">0</span> Active Model(s) have PENDING/RUNNING tests. Click a
+                card for details.
+            </div>
+            
+            <h2>Active Model Status Summary</h2>
+            <div id="overview-content">
+                
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <div id="overview-chart-container">
+                        <canvas id="doughnutChart"></canvas>
+                        </div>
+                    
+                    <div id="overview-metrics-container">
+                        </div>
+                </div>
+                
+                <div id="model-overview-cards"></div>
+            </div>
+        </div>
+        <div id="monitoramento" class="tab-content active">
+            <div id="alert-bar"
+                style="background-color: var(--color-pendente); color: var(--color-text-light); padding: 10px 20px; border-radius: 5px; margin-bottom: 20px; font-weight: bold; display: none;">
+                ALERT: There are <span id="alertCount">0</span> CRITICAL Priority Tests PENDING!
+            </div>
+            <h2>Model Progress Summary (Segmented)</h2>
+            <div id="segmented-metrics" class="segmented-metrics">
+                <div class="segmented-card" onclick="filterByWorkOrder(null)">
+                    <div class="metric-label">OVERALL PROGRESS (TOTAL)</div>
+                    <div class="metric-seg-value" id="overallProgressVal">0%</div>
+                    <div class="progress-bar-seg-container">
+                        <div class="progress-bar-seg" id="overallProgressBar"
+                            style="width: 0%; background-color: var(--color-highlight);"></div>
+                    </div>
+                </div>
+                <div class="segmented-card" onclick="filterByWorkOrder('PV')">
+                    <div class="metric-label">PV PROGRESS</div>
+                    <div class="metric-seg-value" id="pvProgressVal" style="color: var(--color-pv);">0%</div>
+                    <div class="progress-bar-seg-container">
+                        <div class="progress-bar-seg" id="pvProgressBar"
+                            style="width: 0%; background-color: var(--color-pv);"></div>
+                    </div>
+                </div>
+                <div class="segmented-card" onclick="filterByWorkOrder('PMP')">
+                    <div class="metric-label">PMP PROGRESS</div>
+                    <div class="metric-seg-value" id="pmpProgressVal" style="color: var(--color-pmp);">0%</div>
+                    <div class="progress-bar-seg-container">
+                        <div class="progress-bar-seg" id="pmpProgressBar"
+                            style="width: 0%; background-color: var(--color-pmp);"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="metric-cards-container">
+                <div class="metric-card">
+                    <div class="card-title">TOTAL MODELS (ACTIVE)</div>
+                    <div class="card-value" id="totalModelsVal">0</div>
+                </div>
+                <div class="metric-card">
+                    <div class="card-title">% OF EXECUTION PROGRESS (AVG)</div>
+                    <div class="card-value" id="percentProgressVal">0%</div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="progressExecutionBar"></div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="card-title">ESTIMATED ACTIVE HOURS</div>
+                    <div class="card-value" id="totalHoursVal"><i class="fa-regular fa-clock"
+                                style="font-size: 0.8em; margin-right: 5px; color: var(--color-text-dark);"></i>0 hrs</div>
+                </div>
+                <div class="metric-card">
+                    <div class="card-title">GRADE B TESTS (ACTIVE)</div>
+                    <div class="card-value" id="gradeBVal">0</div>
+                </div>
+            </div>
+            <div class="filter-area">
+                <div class="filter-group">
+                    <label for="modeloSelect_Monitor">Filter by Model</label>
+                    <select id="modeloSelect_Monitor">
+                        <option value="">All Models</option>
+                    </select>
+                </div>
+                <p id="monitor-prompt" style="font-size: 0.9em; color: var(--color-text-dark); flex-basis: 100%; display: none;">
+                    Select a model to view detailed test cards.</p>
+            </div>
+            <div id="model-test-cards"></div>
+        </div>
+        <div id="historico" class="tab-content">
+            <h2>Test History (Completed Tests)</h2>
+             <div class="filter-area">
+                <div class="filter-group">
+                    <label for="modeloSelect_Historico">Filter by Model</label>
+                    <select id="modeloSelect_Historico">
+                        <option value="">All Models</option>
+                    </select>
+                </div>
+                <button onclick="exportHistoryToExcel()" 
+                    style="background-color: var(--color-ok); color: white; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; align-self: flex-end; font-weight: bold;">
+                    <i class="fas fa-file-excel"></i> Export to Excel (CSV)
+                </button>
+            </div>
+            <div id="cardContainer_Historico" class="card-grid-container"></div>
+        </div>
+    </div>
+    <script>
+        // ==========================================================
+        // DADOS SIMPLIFICADOS E CORRIGIDOS PARA FILTRAGEM
+        // ==========================================================
+        const MODEL_34B = '34BA85QE-BT...';
+        const MODEL_24G = '24G411A-BB...';
+        const MODEL_27G = '27G411A-BB...';
+        const MODEL_43U = '43UA7500PSA...';
+        const MODEL_65A = '65AU801C0SA...';
+        const MODEL_65U = '65UA8550PSA...';
+        const MODEL_S70 = 'S70TYABRALLK...';
+
+        /* --- RPA DATA INJECTION START --- */
+        /*** DADOS CONSOLIDADOS E ATUALIZADOS - SIMULANDO LEITURA PV E PMP (23/10/2025) */
+        let rawTestData = [
+            // ----------------------------------------------------
+            // DADOS PMP (24G411A-BB... - DATAS EXATAS DA PLANILHA)
+            // ----------------------------------------------------
+            { no: 1, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "General Inspection", start: "2025-09-17 14:59", end: "2025-09-18 15:47", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 5, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "ELT (Early Life Test)", start: "2025-09-24 16:31", end: "2025-09-25 07:57", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 9, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Normal Temperature Inspection", start: "2025-09-24 16:31", end: "2025-09-25 09:44", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 11, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Environment Test [Line UP]", start: "2025-09-26 17:11", end: "2025-09-29 08:13", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 15, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "AC-DC ON/OFF Test [Line UP]", start: "2025-09-26 17:11", end: "2025-09-29 08:13", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 16, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Optical Measurement [Line UP]", start: "2025-09-26 17:11", end: "2025-09-29 09:43", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 18, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Shipping Test", start: "2025-09-26 17:11", end: "2025-09-29 10:11", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 19, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Wall mount [Line UP]", start: "2025-09-26 17:11", end: "2025-09-29 13:51", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 20, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Owner's Manual [Line UP]", start: "2025-09-26 17:11", end: "2025-09-30 09:22", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 21, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Power Consumption [Line UP]", start: "2025-09-26 17:11", end: "2025-09-30 09:26", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 22, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "PL Safety Test [Line UP]", start: "2025-09-26 17:11", end: "2025-09-30 13:32", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 23, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "ESD [Line UP]", start: "2025-09-26 17:11", end: "2025-10-01 08:59", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            
+            { no: 25, model: MODEL_24G, result: "HOLD", progress: 0, hours: 1, grade: "A", inspection: "STLT[Line up BS]", start: "2025-09-24 16:31", end: "2025-10-01 10:07", inspector: "ITAMAR FREITAS", WO: "PMP" }, 
+            { no: 26, model: MODEL_24G, result: "HOLD", progress: 0, hours: 1, grade: "A", inspection: "SSLT[Line up BS]", start: "2025-09-24 16:31", end: "2025-10-01 10:07", inspector: "ITAMAR FREITAS", WO: "PMP" }, 
+            
+            { no: 27, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Regulation Mark Inspection", start: "2025-09-26 17:11", end: "2025-10-01 12:55", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 28, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Software Inspection [Line UP]", start: "2025-09-26 17:11", end: "2025-10-01 16:10", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 29, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "General Inspection (Box/Dupl)", start: "2025-09-29 08:22", end: "2025-10-02 13:17", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 30, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Box & Packing [Line UP]", start: "2025-09-26 17:11", end: "2025-10-02 07:57", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 31, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Mechanical Tests [Line UP]", start: "2025-09-26 17:11", end: "2025-10-02 14:53", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 32, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Gradient measurement [Line UP]", start: "2025-09-26 17:11", end: "2025-10-02 15:53", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 33, model: MODEL_24G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Usability Test [Line UP]", start: "2025-09-26 17:11", end: "2025-10-03 09:04", inspector: "ITAMAR FREITAS", WO: "PMP" },
+
+            // ----------------------------------------------------
+            // DADOS PMP (27G411A-BB...) - TODOS OK
+            // ----------------------------------------------------
+            { no: 71, model: MODEL_27G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "ELT (Early Life Test)", start: "2025-10-21 09:00", end: "2025-10-23 09:00", inspector: "N/A", WO: "PMP" },
+            { no: 99, model: MODEL_27G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Normal Temperature Inspection", start: "2025-10-21 09:00", end: "2025-10-23 09:15", inspector: "N/A", WO: "PMP" },
+            { no: 127, model: MODEL_27G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "General Inspection1", start: "2025-10-21 09:00", end: "2025-10-23 12:00", inspector: "JANDERSON LOPES", WO: "PMP" },
+            { no: 128, model: MODEL_27G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Software Inspection [Line UP]", start: "2025-10-21 09:00", end: "2025-10-23 12:05", inspector: "RENAN ALCANTARA", WO: "PMP" },
+            { no: 129, model: MODEL_27G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Safety Regulation Parts Inspection", start: "2025-10-21 09:00", end: "2025-10-23 12:10", inspector: "ROBERTO SILVA", WO: "PMP" },
+            { no: 130, model: MODEL_27G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Shipping Test1", start: "2025-10-21 09:00", end: "2025-10-23 12:15", inspector: "FABIO LIRA", WO: "PMP" },
+            { no: 132, model: MODEL_27G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Disassembly Inspection1", start: "2025-10-21 09:00", end: "2025-10-23 12:20", inspector: "JANDERSON LOPES", WO: "PMP" },
+            { no: 134, model: MODEL_27G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Safety Regulation Measurement", start: "2025-10-21 09:00", end: "2025-10-23 12:30", inspector: "ROBERTO SILVA", WO: "PMP" },
+            { no: 135, model: MODEL_27G, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Regulation Mark Inspection", start: "2025-10-21 09:00", end: "2025-10-23 12:35", inspector: "ROBERTO SILVA", WO: "PMP" },
+            
+            // ----------------------------------------------------
+            // DADOS PMP ATUALIZADOS (34BA85QE-BT...) - ATIVOS
+            // ----------------------------------------------------
+            { no: 139, model: MODEL_34B, result: "HOLD", progress: 0, hours: 1, grade: "A", inspection: "ELT (Early Life Test)", start: "2025-10-23 07:28", end: null, inspector: "N/A", WO: "PMP" },
+            { no: 141, model: MODEL_34B, result: "PROGRESS", progress: 10, hours: 1, grade: "A", inspection: "Wall mount [Line UP]", start: "2025-10-23 07:28", end: null, inspector: "JANDERSON LOPES", WO: "PMP" },
+            { no: 144, model: MODEL_34B, result: "PROGRESS", progress: 75, hours: 5, grade: "A", inspection: "Environment Test [Line UP]", start: "2025-10-23 07:28", end: null, inspector: "FABIO LIRA", WO: "PMP" },
+            { no: 148, model: MODEL_34B, result: "HOLD", progress: 0, hours: 1, grade: "A", inspection: "Gradient measurement [Line UP]", start: "2025-10-23 07:28", end: null, inspector: "JANDERSON LOPES", WO: "PMP" },
+            { no: 168, model: MODEL_34B, result: "PROGRESS", progress: 15, hours: 1, grade: "A", inspection: "Regulation Mark Inspection", start: "2025-10-23 07:28", end: null, inspector: "WANDSON GOMES", WO: "PMP" },
+            
+            // OUTROS TESTES OK (MODELO 34B)
+            { no: 140, model: MODEL_34B, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Optical Measurement [Line UP]", start: "2025-10-22 07:28", end: "2025-10-22 09:01", inspector: "WANDSON GOMES", WO: "PMP" },
+            { no: 142, model: MODEL_34B, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Mechanical Tests [Line UP]", start: "2025-10-22 07:28", end: "2025-10-22 10:42", inspector: "JANDERSON LOPES", WO: "PMP" },
+            { no: 146, model: MODEL_34B, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Power Consumption [Line UP]", start: "2025-10-22 07:28", end: "2025-10-22 15:11", inspector: "WANDSON GOMES", WO: "PMP" },
+            { no: 147, model: MODEL_34B, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Owner's Manual [Line UP]", start: "2025-10-22 07:28", end: "2025-10-23 06:34", inspector: "RENAN ALCANTARA", WO: "PMP" },
+            { no: 150, model: MODEL_34B, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "PL Safety Test [Line UP]", start: "2025-10-22 07:28", end: "2025-10-22 10:54", inspector: "WANDSON GOMES", WO: "PMP" },
+            { no: 151, model: MODEL_34B, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Usability Test [Line UP]", start: "2025-10-22 07:28", end: "2025-10-22 13:10", inspector: "RENAN ALCANTARA", WO: "PMP" },
+            { no: 161, model: MODEL_34B, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Box & Packing [Line UP]", start: "2025-10-22 07:28", end: "2025-10-22 14:19", inspector: "RENAN ALCANTARA", WO: "PMP" },
+            { no: 162, model: MODEL_34B, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Noise Inspection", start: "2025-10-22 07:28", end: "2025-10-22 15:37", inspector: "WANDSON GOMES", WO: "PMP" },
+            { no: 166, model: MODEL_34B, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Shipping Test", start: "2025-10-22 07:28", end: "2025-10-23 09:37", inspector: "FABIO LIRA", WO: "PMP" },
+
+            // ----------------------------------------------------
+            // DADOS PV (43UA7500PSA...) - HISTÓRICO
+            // ----------------------------------------------------
+            { no: 152, model: MODEL_43U, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "General Inspection1", start: "2025-10-06 16:41", end: "2025-10-06 19:14", inspector: "GABRIEL QUEROIS", WO: "PV" },
+            { no: 153, model: MODEL_43U, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "General Inspection2", start: "2025-10-06 16:41", end: "2025-10-06 19:27", inspector: "GABRIEL QUEROIS", WO: "PV" },
+            // ----------------------------------------------------
+            // DADOS PV (65AU801C0SA...) - HISTÓRICO
+            // ----------------------------------------------------
+            { no: 154, model: MODEL_65A, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Shipping Test1", start: "2025-10-02 14:21", end: "2025-10-13 09:22", inspector: "FABIO LIRA", WO: "PV" },
+            // ----------------------------------------------------
+            // DADOS PV (65UA8550PSA...) - ATIVOS (Atualizado conforme simulação PV)
+            // ----------------------------------------------------
+            { no: 155, model: MODEL_65U, result: "PROGRESS", progress: 15, hours: 1, grade: "A", inspection: "ELT (Early Life Test)", start: "2025-10-23 10:05", end: null, inspector: "N/A", WO: "PV" },
+            { no: 156, model: MODEL_65U, result: "PROGRESS", progress: 70, hours: 1, grade: "A", inspection: "Software Inspection [Line UP]", start: "2025-10-23 10:15", end: null, inspector: "ITAMAR FREITAS", WO: "PV" },
+            { no: 157, model: MODEL_65U, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "General Inspection1", start: "2025-10-23 10:30", end: "2025-10-23 10:45", inspector: "GABRIEL QUEROIS", WO: "PV" },
+            { no: 158, model: MODEL_65U, result: "PROGRESS", progress: 5, hours: 1, grade: "A", inspection: "General Inspection2", start: "2025-10-25 17:30", end: null, inspector: "GABRIEL QUEROIS", WO: "PV" },
+            
+            // ----------------------------------------------------
+            // DADOS PMP (S70TYABRALLK...) - ATUALIZADO (Progress com base no RPA)
+            // ----------------------------------------------------
+            { no: 172, model: MODEL_S70, result: "PROGRESS", progress: 35, hours: 5, grade: "A", inspection: "Documentation Review (Ongoing)", start: "2025-10-23 09:00", end: null, inspector: "RENAN ALCANTARA", WO: "PMP" },
+            
+            // OUTROS TESTES OK S70
+            { no: 173, model: MODEL_S70, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "General Function", start: "2025-10-21 13:23", end: "2025-10-22 12:30", inspector: "ITAMAR FREITAS", WO: "PMP" },
+            { no: 174, model: MODEL_S70, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Noise Inspection", start: "2025-10-21 08:00", end: "2025-10-21 11:00", inspector: "WANDSON GOMES", WO: "PMP" },
+            { no: 175, model: MODEL_S70, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "ELT (Early Life Test) (PV)", start: "2025-10-21 09:00", end: "2025-10-21 12:00", inspector: "FABIO LIRA", WO: "PV" },
+            { no: 176, model: MODEL_S70, result: "OK", progress: 100, hours: 0, grade: "A", inspection: "Shipping Test (PV)", start: "2025-10-21 10:00", end: "2025-10-21 13:00", inspector: "JANDERSON LOPES", WO: "PV" },
+        ];
+        /* --- RPA DATA INJECTION END --- */
+
+        let myDoughnutChart = null;
+
+        // ==========================================================
+        // FUNÇÕES DE EXPORTAÇÃO (NOVA)
+        // ==========================================================
+        function exportHistoryToExcel() {
+            const modelSelect = document.getElementById('modeloSelect_Historico');
+            const modelFilter = modelSelect ? modelSelect.value : '';
+            
+            let dataToExport = rawTestData.filter(item => item.result.toUpperCase() === 'OK');
+
+            if (modelFilter) {
+                dataToExport = dataToExport.filter(item => item.model === modelFilter);
+            }
+            
+            if (dataToExport.length === 0) {
+                alert("Nenhum teste concluído para exportar.");
+                return;
+            }
+
+            const headers = ["Model", "Inspection", "Status", "Grade", "Work Order", "Start Date", "End Date", "Inspector"];
+            
+            let tsv = headers.join('\t') + '\n'; 
+
+            dataToExport.forEach(item => {
+                const row = [
+                    item.model || 'N/A',
+                    `"${item.inspection.replace(/"/g, '""')}"` || 'N/A', 
+                    item.result || 'N/A',
+                    item.grade || 'N/A',
+                    item.WO || 'N/A',
+                    item.start || 'N/A',
+                    item.end || 'N/A',
+                    item.inspector || 'N/A'
+                ];
+                tsv += row.join('\t') + '\n';
+            });
+
+            const blob = new Blob([tsv], { type: 'text/tab-separated-values;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            
+            const filename = modelFilter ? `Historico_Testes_${modelFilter}.csv` : 'Historico_Testes_Geral.csv';
+            a.download = filename;
+            
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        window.exportHistoryToExcel = exportHistoryToExcel;
+
+        // ==========================================================
+        // FUNÇÕES DE GRÁFICO
+        // ==========================================================
+        function renderOverallDoughnutChart(uniqueTests) {
+            const chartContainer = document.getElementById('overview-chart-container');
+            const total = uniqueTests.length;
+            
+            if (total === 0) {
+                chartContainer.innerHTML = '<p style="text-align: center; color: var(--color-neutral); margin-top: 100px;">No tests to display in chart.</p>';
+                return;
+            }
+
+            chartContainer.innerHTML = '<canvas id="doughnutChart"></canvas><div id="chart-legend" style="margin-top: 15px;"></div>';
+            
+            const chartData = {
+                ok: uniqueTests.filter(t => t.result === 'OK').length,
+                running: uniqueTests.filter(t => t.result === 'PROGRESS').length,
+                pending: uniqueTests.filter(t => t.result === 'PENDING' || t.result === 'HOLD').length,
+            };
+
+            const ctx = document.getElementById('doughnutChart').getContext('2d');
+            
+            if (myDoughnutChart) {
+                myDoughnutChart.destroy();
+            }
+            
+            const chartConfig = {
+                type: 'doughnut',
+                data: {
+                    labels: [`Testes Concluídos`, `Testes em Progresso`, `Testes Pendentes/Hold`],
+                    datasets: [{
+                        data: [chartData.ok, chartData.running, chartData.pending],
+                        backgroundColor: [
+                            '#81d695',          // --color-ok (Verde)
+                            '#ebc75c',          // --color-progress-running (Amarelo)
+                            '#e43d4e'           // --color-pendente (Vermelho) 
+                        ],
+                        hoverOffset: 15,
+                        borderWidth: 0 
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            display: false,
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(tooltipItem) {
+                                    const value = tooltipItem.raw;
+                                    const label = tooltipItem.label || '';
+                                    const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                    return `${label}: ${percentage}%`;
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'textCenter',
+                    beforeDraw: (chart) => {
+                        const { ctx, width, height } = chart;
+                        ctx.restore();
+                        const fontSize = (height / 120).toFixed(2); 
+                        ctx.font = `bold ${fontSize}em sans-serif`;
+                        ctx.textBaseline = "middle";
+
+                        const text = total > 0 ? `${chartData.ok}/${total}` : "0/0";
+                        const textX = Math.round((width - ctx.measureText(text).width) / 2);
+                        const textY = height / 2;
+
+                        // Corrigido para preto (ou var(--color-text-dark)) para o número central
+                        ctx.fillStyle = 'var(--color-text-dark)';
+                        ctx.fillText(text, textX, textY);
+                        ctx.save();
+                    }
+                }]
+            };
+
+            myDoughnutChart = new Chart(ctx, chartConfig);
+            
+            renderCustomLegend(chartData, total);
+        }
+
+        // ==========================================================
+// FUNÇÃO DE RENDERIZAÇÃO DE LEGENDAS EM CARDS (INGLÊS)
+// ==========================================================
+function renderCustomLegend(data, total) {
+    // Usamos o novo contêiner para injetar os cards
+    const metricsContainer = document.getElementById('overview-metrics-container');
+    if (!metricsContainer) return;
+    metricsContainer.innerHTML = ''; // Limpa o contêiner de métricas
+
+    const statusMap = [
+        { label: 'Completed Tests', count: data.ok, colorVar: 'var(--color-ok)' },
+        { label: 'In Progress Tests', count: data.running, colorVar: 'var(--color-progress-running)' },
+        { label: 'Pending/Hold Tests', count: data.pending, colorVar: 'var(--color-pendente)' }
+    ];
+
+    statusMap.forEach(item => {
+        const percentage = total > 0 ? ((item.count / total) * 100).toFixed(0) : 0;
+        
+        const card = document.createElement('div');
+        card.className = 'legend-metric-card';
+        
+        // Aplica a borda superior CINZA claro (usando a cor neutra)
+        card.style.borderTopColor = 'var(--color-neutral)'; 
+        card.style.borderTopWidth = '5px'; // Espessura da borda superior
+
+        card.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-weight: bold; color: ${item.colorVar};">${item.label}</span>
+                <span style="font-weight: bold; font-size: 1.1em;">${percentage}%</span>
+            </div>
+            <span style="font-size: 0.8em; color: var(--color-text-dark);">${item.count} / ${total}</span>
+        `;
+        metricsContainer.appendChild(card);
+    });
+}
+        
+        // ==========================================================
+        // LÓGICA DE TRATAMENTO DE DADOS E VISUALIZAÇÃO
+        // ==========================================================
+        
+        rawTestData.forEach(test => {
+            if (typeof test.inspection === 'string') {
+                test.inspection = test.inspection.replace(/'/g, "\\'").replace(/\\/g, "\\\\").trim();
+            }
+            if (typeof test.inspector === 'string') {
+                test.inspector = test.inspector.replace(/'/g, "\\'").replace(/\\/g, "\\\\");
+            }
+
+            const resultUpper = test.result ? test.result.toUpperCase().trim() : 'PENDING';
+
+            if (resultUpper === 'OK') {
+                test.progress = 100;
+                test.hours = 0;
+            } else if (resultUpper === 'PROGRESS') {
+                test.progress = test.progress !== undefined ? test.progress : 50;
+                test.hours = test.hours !== undefined ? test.hours : 1;
+                test.end = null;
+            } else if (resultUpper === 'HOLD' || resultUpper === 'PENDING') {
+                test.progress = 0;
+                test.hours = test.hours !== undefined ? test.hours : 1;
+                
+                if (!(test.model === MODEL_24G && test.end)) {
+                    test.end = null;
+                }
+            }
+            test.result = resultUpper;
+
+            if (test.inspector) {
+                test.inspector = test.inspector.replace(/PV\s-\s\[Grade\sT_[a-z]\].*|PMP\s-\s\[Grade\sT_[a-z]\].*|PV -|PMP -|\\ Etiqueta box com falha na serigrafia/i, '').trim();
+                if (test.inspector === '') test.inspector = 'N/A';
+            } else {
+                test.inspector = 'N/A';
+            }
+
+            if (!test.WO || (test.WO.toUpperCase() !== 'PV' && test.WO.toUpperCase() !== 'PMP')) {
+                if (test.model && test.model.toUpperCase().includes('PMP')) {
+                    test.WO = 'PMP';
+                } else {
+                    test.WO = 'PV';
+                }
+            } else {
+                test.WO = test.WO.toUpperCase();
+            }
+        });
+
+        let activeTests = [];
+        let historyTests = [];
+
+        function showTab(evt, tabName) {
+            var i, tabcontent, tablinks;
+            
+            if (tabName !== 'visao_modelo' && myDoughnutChart) {
+                myDoughnutChart.destroy();
+                myDoughnutChart = null;
+            }
+
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].classList.remove("active");
+                tabcontent[i].style.display = "none";
+            }
+            
+            tablinks = document.getElementsByClassName("tab-button");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].classList.remove("active");
+            }
+
+            const tabElement = document.getElementById(tabName);
+            tabElement.style.display = "block";
+            tabElement.classList.add("active");
+
+            if (evt && evt.currentTarget) {
+                evt.currentTarget.classList.add("active");
+            } else {
+                document.getElementById(`tab_${tabName}`).classList.add("active");
+            }
+
+            updateViewsForTab(tabName);
+        }
+
+        function selectModelAndSwitchTab(modelName) {
+            const selectMonitor = document.getElementById('modeloSelect_Monitor');
+
+            if (![...selectMonitor.options].some(opt => opt.value === modelName)) {
+                const option = document.createElement('option');
+                option.value = modelName;
+                option.textContent = modelName;
+                selectMonitor.appendChild(option);
+            }
+            selectMonitor.value = modelName;
+
+            showTab(null, 'monitoramento');
+        }
+
+        function getStatusClass(status) {
+            status = status.toUpperCase();
+            if (status === 'OK') return 'status-ok';
+            if (status === 'PROGRESS') return 'status-running';
+            if (status === 'PENDING' || status === 'HOLD') return 'status-pendente';
+            return 'status-neutral';
+        }
+
+        function renderDataAsCards(data, containerId, tabName) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+
+            let dataToRender = data;
+
+            if (tabName === 'todos') {
+                const uniqueInspections = new Map();
+                data.forEach(item => {
+                    const key = `${item.model}-${item.inspection}`;
+                    const existingItem = uniqueInspections.get(key);
+
+                    if (item.result.toUpperCase() !== 'OK') {
+                        uniqueInspections.set(key, item);
+                    } else if (!existingItem || existingItem.result.toUpperCase() === 'OK') {
+                        
+                    }
+                });
+
+                dataToRender = Array.from(uniqueInspections.values()).filter(t => t.result.toUpperCase() !== 'OK');
+            }
+
+            if (tabName === 'historico') {
+                dataToRender = data.filter(t => t.result.toUpperCase() === 'OK');
+            }
+
+            if (dataToRender.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--color-text-dark); padding: 20px;">No data available for the current filter/view.</p>';
+                return;
+            }
+
+            dataToRender.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'test-item-card';
+
+                const statusText = item.result.toUpperCase() === 'HOLD' ? 'PENDENTE' : item.result.toUpperCase();
+                const statusClass = getStatusClass(item.result);
+
+                card.classList.add(statusClass.replace('status-', 'test-status-'));
+
+                let cardBody = '';
+                if (tabName === 'historico') {
+                    cardBody = `
+                        <p><strong>Test:</strong> ${item.inspection}</p>
+                        <p><strong>Owner:</strong> ${item.inspector || 'N/A'}</p>
+                        <p><strong>Grade:</strong> ${item.grade}</p>
+                    `;
+                } else {
+                    const progress = item.progress || 0;
+                    let progressDisplay = '';
+
+                    if (statusText === 'OK') {
+                        progressDisplay = `<p><strong>Progress:</strong> ${statusText}</p>`;
+                    } else if (statusText === 'PENDENTE' || statusText === 'HOLD') {
+                        progressDisplay = `<p><strong>Progress:</strong> <span style="font-weight: bold; color:var(--color-pendente);">PENDENTE/HOLD</span></p>`;
+                    } else {
+                        progressDisplay = `<p><strong>Progress:</strong> ${progress}%</p><div class="model-progress-container-detail" style="margin-top: 5px;"><div class="model-progress-bar-detail" style="width: ${progress}%; background-color: var(--color-progress-running);"></div></div>`;
+                    }
+
+                    cardBody = `
+                        <p><strong>Test:</strong> ${item.inspection}</p>
+                        <p><strong>Owner:</strong> ${item.inspector || 'N/A'}</p>
+                        <p><strong>Grade:</strong> ${item.grade === 'B' ? `<span class="grade-b-badge">B</span>` : item.grade}</p>
+                        ${progressDisplay}
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div class="card-header">
+                        <strong>${item.model}</strong>
+                        <span class="status-badge ${statusClass}">${statusText}</span>
+                    </div>
+                    <div class="card-body">${cardBody}</div>
+                    <div class="card-footer">
+                        <small>Start: ${item.start || 'N/A'}</small>
+                        <small>End: ${item.end || 'N/A'}</small>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function updateViewsForTab(tabName) {
+            const modelSelectId = `modeloSelect_${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`;
+            const statusSelectId = `statusSelect_${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`;
+            const modelSelect = document.getElementById(modelSelectId);
+            const statusSelect = document.getElementById(statusSelectId);
+
+            let modelFilter = [];
+            if (modelSelect && modelSelect.multiple) {
+                modelFilter = Array.from(modelSelect.selectedOptions).map(option => option.value).filter(val => val !== '');
+            } else if (modelSelect) {
+                modelFilter = modelSelect.value ? [modelSelect.value] : [];
+            }
+            
+            const statusFilter = statusSelect ? statusSelect.value.toUpperCase() : '';
+
+            if (tabName !== 'visao_modelo' && myDoughnutChart) {
+                myDoughnutChart.destroy();
+                myDoughnutChart = null;
+            }
+
+            if (tabName === 'monitoramento') {
+                const selectedModel = document.getElementById('modeloSelect_Monitor').value;	
+            document.getElementById('monitor-prompt').style.display = selectedModel ? 'none' : 'block';	
+            updateMetrics(selectedModel);	
+            // Chamamos a função com filtro WO nulo para mostrar TODOS os ativos inicialmente	
+            renderModelTestCards(selectedModel, null);	
+        } else if (tabName === 'todos') {
+                filterAndRenderCards('todos', modelFilter, statusFilter);
+            } else if (tabName === 'historico') {
+                filterAndRenderCards('historico', modelFilter, statusFilter);
+            } else if (tabName === 'visao_modelo') {
+                renderModelOverviewCards();
+            }
+        }
+
+        function filterAndRenderCards(tabName, modelFilterArray, statusFilter) {
+            let filteredData = [];
+            let containerId = '';
+
+            if (tabName === 'todos') {
+                filteredData = rawTestData.filter(item => item.result.toUpperCase() !== 'OK');
+                containerId = 'cardContainer_Todos';
+
+                if (modelFilterArray && modelFilterArray.length > 0) {
+                    filteredData = filteredData.filter(item => modelFilterArray.includes(item.model));
+                }
+
+                if (statusFilter) {
+                    if (statusFilter === 'PENDING') {
+                        filteredData = filteredData.filter(item => item.result.toUpperCase() === 'PENDING' || item.result.toUpperCase() === 'HOLD');
+                    } else {
+                        filteredData = filteredData.filter(item => item.result.toUpperCase() === statusFilter);
+                    }
+                }
+
+            } else if (tabName === 'historico') {
+                filteredData = historyTests.filter(item => item.result.toUpperCase() === 'OK');
+                containerId = 'cardContainer_Historico';
+                
+                if (modelFilterArray && modelFilterArray.length > 0) {
+                    filteredData = filteredData.filter(item => modelFilterArray.includes(item.model));
+                }
+            }
+
+            const uniqueInspectionsMap = new Map();
+            [...filteredData].reverse().forEach(item => {
+                const key = `${item.model}-${item.inspection}`;
+                if (!uniqueInspectionsMap.has(key)) {
+                    uniqueInspectionsMap.set(key, item);
+                }
+            });
+            const dataToRender = Array.from(uniqueInspectionsMap.values()).reverse();
+
+            renderDataAsCards(dataToRender, containerId, tabName);
+        }
+
+        // ==========================================================
+        // FUNÇÃO MODIFICADA PARA ADICIONAR A BARRA DE PROGRESSO NOVO ESTILO
+        // ==========================================================
+        function renderModelOverviewCards() {
+            const container = document.getElementById('model-overview-cards');
+            container.innerHTML = '';
+            const alertBarOverview = document.getElementById('alert-bar-overview');
+            const alertCountOverview = document.getElementById('alertCountOverview');
+            const allMonitoredModels = [...new Set(rawTestData.map(t => t.model))];
+
+            if (allMonitoredModels.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--color-text-dark);">No active or recently completed tests found to display model progress.</p>';
+                alertBarOverview.style.display = 'none';
+                return;
+            }
+            
+            let modelsWithActiveTests = 0;
+            const modelProgressMap = allMonitoredModels.reduce((acc, model) => {
+                const modelTests = rawTestData.filter(t => t.model === model);
+                if (modelTests.length === 0) return acc;
+
+                const uniqueInspectionsMap = new Map();
+                [...modelTests].reverse().forEach(test => {
+                    const key = test.inspection;
+                    if (!uniqueInspectionsMap.has(key)) {
+                        uniqueInspectionsMap.set(key, test);
+                    }
+                });
+
+                const uniqueTests = Array.from(uniqueInspectionsMap.values());
+                const totalTests = uniqueTests.length;
+                const completedTests = uniqueTests.filter(t => t.result.toUpperCase() === 'OK').length;
+
+                const avgProgress = totalTests > 0 ? Math.round((completedTests / totalTests) * 100) : 0;
+                const activeTestsCount = uniqueTests.filter(t => t.result.toUpperCase() !== 'OK').length;
+
+                if (activeTestsCount > 0) {
+                    modelsWithActiveTests++;
+                }
+
+                acc[model] = {
+                    avgProgress: avgProgress,
+                    count: activeTestsCount,
+                    statusText: avgProgress === 100 ? 'ALL TESTS OK' : `${activeTestsCount} test(s) active/pending`,
+                    uniqueTests: uniqueTests
+                };
+                return acc;
+            }, {});
+            
+            alertCountOverview.textContent = modelsWithActiveTests;
+            alertBarOverview.style.display = modelsWithActiveTests > 0 ? 'block' : 'none';
+
+            const modelSummaries = Object.keys(modelProgressMap).map(model => ({
+                model: model,
+                avgProgress: modelProgressMap[model].avgProgress,
+                count: modelProgressMap[model].count,
+                statusText: modelProgressMap[model].statusText,
+                uniqueTests: modelProgressMap[model].uniqueTests
+            })).sort((a, b) => b.avgProgress - a.avgProgress);
+
+            modelSummaries.forEach(summary => {
+                const card = document.createElement('div');
+                card.className = 'model-progress-card';
+                card.setAttribute('onclick', `selectModelAndSwitchTab('${summary.model}')`);
+
+                let barColor;
+                let valueColor;
+
+                if (summary.avgProgress === 100) {
+                    barColor = 'var(--color-ok)';
+                    valueColor = 'var(--color-ok)';
+                } else {
+                    const hasPendingOrHold = rawTestData.filter(t => t.model === summary.model).some(t => t.result.toUpperCase() === 'PENDING' || t.result.toUpperCase() === 'HOLD');
+
+                    if (hasPendingOrHold) {
+                        barColor = 'var(--color-pendente)';
+                        valueColor = 'var(--color-pendente)';
+                    } else {
+                        barColor = 'var(--color-progress-running)';
+                        valueColor = 'var(--color-progress-running)';
+                    }
+                }
+
+                // Estrutura HTML agora inclui a faixa de progresso proeminente
+                card.innerHTML = `
+                    <div class="model-card-content">
+                        <div class="model-card-header">
+                            <span class="model-name">${summary.model}</span>
+                            <span class="model-progress-percent" style="color: ${valueColor};">${summary.avgProgress}%</span>
+                        </div>
+                        <p style="font-size: 0.8em; color: var(--color-text-dark); margin-top: 10px;">${summary.statusText}</p>
+                    </div>
+                    <div class="model-progress-strip">
+                        <div class="model-progress-bar-fill" style="width: ${summary.avgProgress}%; background-color: ${barColor};"></div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            
+            const allUniqueTests = modelSummaries.flatMap(m => m.uniqueTests);
+            
+            renderOverallDoughnutChart(allUniqueTests);
+        }
+        // ==========================================================
+        // FIM DA FUNÇÃO MODIFICADA
+        // ==========================================================
+
+
+        function renderModelTestCards(modelFilter, filteredTestsData = null) {
+    const container = document.getElementById('model-test-cards');
+    const prompt = document.getElementById('monitor-prompt');
+    container.innerHTML = '';
+    container.style.display = 'grid'; // Garante que a grade esteja visível
+
+    let filteredData = filteredTestsData;
+
+    // Se nenhum dado pré-filtrado foi passado (e nenhum modelo selecionado), mostra todos os ativos
+    if (!filteredData) {
+        if (!modelFilter) {
+            filteredData = rawTestData.filter(item => item.result.toUpperCase() !== 'OK');
+        } else {
+            // Filtra pelo modelo e apenas testes ATIVOS (não OK)
+            filteredData = rawTestData.filter(item => item.model === modelFilter && item.result.toUpperCase() !== 'OK');
+        }
+    } else {
+        // Se dados filtrados por WO foram passados, ignora o prompt de modelo
+        prompt.style.display = 'none';
+    }
+
+    if (filteredData.length === 0) {
+        // Ajusta a mensagem de erro baseado no que foi filtrado
+        const displayMessage = modelFilter 
+            ? `No active/pending tests found for model ${modelFilter}.` 
+            : (filteredTestsData ? "No active/pending tests found for the selected Work Order." : "No active/pending tests found.");
+        
+        const noDataCard = document.createElement('div');
+        noDataCard.className = `test-detail-card owner-card`;
+        noDataCard.style.gridColumn = 'span 4';
+        noDataCard.style.borderLeft = '5px solid var(--color-neutral)';
+        noDataCard.innerHTML = `<div class="test-card-title">NO ACTIVE TESTS</div><p style="font-size: 0.9em; color: var(--color-text-dark); margin-top: 10px;">${displayMessage}</p>`;
+        container.appendChild(noDataCard);
+        return;
+    }
+
+    const uniqueInspectionsMap = new Map();
+    [...filteredData].reverse().forEach(item => {
+        const key = `${item.inspection}-${item.model}`;
+        if (!uniqueInspectionsMap.has(key)) {
+            uniqueInspectionsMap.set(key, item);
+        }
+    });
+
+    const uniqueTests = Array.from(uniqueInspectionsMap.values()).reverse();
+    
+    // --- CÁLCULO DE PROPRIETÁRIOS ---
+    const owners = [...new Set(uniqueTests.map(item => item.inspector).filter(Boolean))];
+    const filterInfo = filteredTestsData ? `Filtered by WO: ${uniqueTests[0].WO}` : `Model: ${modelFilter || 'All Active Models'}`;
+
+    const ownerCard = document.createElement('div');
+    ownerCard.className = `test-detail-card owner-card`;
+    ownerCard.style.borderLeftColor = 'var(--color-highlight)';
+    ownerCard.innerHTML = `
+        <div class="card-header" style="padding-bottom: 5px; margin-bottom: 8px;">
+            <strong style="font-size: 1.1em;">Summary: Test Owner(s)</strong>
+        </div>
+        <div class="card-body" style="padding-top: 0;">
+            <p><strong>Filtro Atual:</strong> <span style="font-size: 1.0em; color: var(--color-highlight);">${filterInfo}</span></p>
+            <p><strong>Owner(s):</strong> <span style="font-size: 1.0em; color: var(--color-highlight);">${owners.length > 2 ? owners.slice(0, 2).join(', ') + '...' : owners.join(', ') || 'N/A'}</span></p>
+            <p><strong>Total Active Inspections:</strong> ${uniqueTests.length}</p>
+        </div>
+    `;
+    container.appendChild(ownerCard);
+    // --- FIM CÁLCULO DE PROPRIETÁRIOS ---
+
+
+    uniqueTests.forEach(item => {
+        const statusMap = { 'OK': 'test-status-ok', 'PROGRESS': 'test-status-progress', 'PENDING': 'test-status-pendente', 'HOLD': 'test-status-pendente' };
+        const statusTextInternal = item.result.toUpperCase();
+        const statusClass = statusMap[statusTextInternal] || 'test-status-progress';
+        const progressValue = item.progress || 0;
+
+        const card = document.createElement('div');
+        card.className = `test-detail-card ${statusClass}`;
+
+        let valueColor = statusTextInternal === 'HOLD' || statusTextInternal === 'PENDING' ? 'var(--color-pendente)' :
+            statusTextInternal === 'PROGRESS' ? 'var(--color-progress-running)' : 'var(--color-ok)';
+
+        let barColor = valueColor;
+
+        const mainValue = statusTextInternal === 'HOLD' || statusTextInternal === 'PENDING' ? 'PENDENTE' :
+            item.result === 'OK' ? 'OK' : `${progressValue}%`;
+        
+        // --- INÍCIO CÁLCULO DE TEMPO E DURAÇÃO (COM HORA) ---
+        let durationDisplay = 'Duration: N/A';
+        let endTimeDisplay = 'End: N/A';
+        
+        // 1. Duração e Horário de Fim/Status
+        if (item.start && item.end && statusTextInternal === 'OK') {
+            const startDate = new Date(item.start);
+            const endDate = new Date(item.end);
+            const diffTime = Math.abs(endDate - startDate);
+            const diffHours = (diffTime / (1000 * 60 * 60)).toFixed(1);
+            
+            durationDisplay = `Duration: ${diffHours} hrs`;
+            endTimeDisplay = `End: ${item.end.split(' ')[1]}`;
+        } else if (item.hours) {
+            // Testes ATIVOS/PENDENTES - Duração estimada/ativa
+            durationDisplay = `Active: ${item.hours} hrs`;
+            
+            if (statusTextInternal === 'PROGRESS') {
+                endTimeDisplay = 'RUNNING';
+            } else if (statusTextInternal === 'HOLD' || statusTextInternal === 'PENDING') {
+                endTimeDisplay = 'ON HOLD';
+            }
+        }
+        
+        const startTimeDisplay = item.start ? `Start: ${item.start.split(' ')[1]}` : 'Start: N/A';
+        // --- FIM CÁLCULO DE TEMPO E DURAÇÃO ---
+        
+
+        let progressBarHtml = '';
+        if (statusTextInternal !== 'OK') {
+            const currentWidth = statusTextInternal === 'PROGRESS' ? progressValue : 0;
+            
+            progressBarHtml = `
+                <div class="model-progress-container-detail" style="margin-top: 10px;">
+                    <div class="model-progress-bar-detail" 
+                        style="width: ${currentWidth}%; background-color: ${barColor};">
+                    </div>
+                </div>
+            `;
+        }
+
+        card.innerHTML = `
+            <div class="card-header" style="padding-bottom: 5px; margin-bottom: 10px;">
+                <strong style="font-size: 1.1em;">${item.inspection}</strong>
+                <span class="status-badge ${statusClass}" style="font-size: 0.8em;">${statusTextInternal}</span>
+            </div>
+            
+            <div class="card-body" style="padding-top: 0;">
+                <p><strong>Work Order:</strong> <span style="color: ${item.WO === 'PV' ? 'var(--color-pv)' : 'var(--color-pmp)'}; font-weight: bold;">${item.WO || 'N/A'}</span></p>
+                <p><strong>Owner:</strong> ${item.inspector || 'N/A'}</p>
+                <p><strong>Status:</strong> <span style="color: ${valueColor}; font-weight: bold;">${mainValue}</span></p>
+                ${progressBarHtml}
+                <p style="font-size: 0.85em; color: var(--color-neutral); margin: 8px 0 0 0;">
+                    ${durationDisplay}
+                </p>
+            </div>
+            <div class="card-footer">
+                <small>${startTimeDisplay}</small>
+                <small>${endTimeDisplay}</small>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+
+        }
+
+        function populateSelect(data, selectId, isMultiple = false) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+
+            const currentValue = select.value;
+            
+            while (select.options.length > (isMultiple ? 0 : 1)) {
+                 select.remove(isMultiple ? 0 : 1);
+            }
+            
+            if (!isMultiple && select.options.length === 0) {
+                const defaultOption = document.createElement('option');
+                defaultOption.value = "";
+                defaultOption.textContent = "All Models";
+                select.appendChild(defaultOption);
+            }
+
+            let uniqueModels;
+            if (isMultiple) {
+                 uniqueModels = [...new Set(data.filter(t => t.result.toUpperCase() !== 'OK').map(item => item.model))].sort();
+            } else {
+                 uniqueModels = [...new Set(data.map(item => item.model))].sort();
+            }
+
+            uniqueModels.forEach(model => {
+                const option = document.createElement('option');
+                option.value = model;
+                option.textContent = model;
+                select.appendChild(option);
+            });
+
+            if (!isMultiple && [...select.options].some(opt => opt.value === currentValue)) {
+                select.value = currentValue;
+            }
+        }
+// ==========================================================
+// FUNÇÃO DE FILTRO DE WORK ORDER (PV/PMP)
+// ==========================================================
+function filterByWorkOrder(workOrderFilter) {
+    const modelSelect = document.getElementById('modeloSelect_Monitor');
+    modelSelect.value = ""; // Limpa a seleção do modelo para evitar conflitos
+    
+    let filteredData = rawTestData;
+
+    // Aplica o filtro de Work Order, se não for nulo (WorkOrderFilter = null significa "Todos")
+    if (workOrderFilter) {
+        filteredData = rawTestData.filter(item => item.WO === workOrderFilter);
+    }
+    
+    // Filtra apenas testes ATIVOS (não OK) para manter a coerência da aba
+    const activeData = filteredData.filter(item => item.result.toUpperCase() !== 'OK');
+
+    // Passa null para modelFilter, mas envia os dados ativos filtrados por WO
+    renderModelTestCards(null, activeData); 
+}
+window.filterByWorkOrder = filterByWorkOrder; // Torna a função acessível pelo HTML (onclick)
+
+        function updateMetrics(modelFilter) {
+            let dataForMetrics = rawTestData;
+
+            if (modelFilter) {
+                dataForMetrics = rawTestData.filter(item => item.model === modelFilter);
+                document.getElementById('totalModelsVal').textContent = `1 (Filtered)`;
+            } else {
+                const uniqueActiveModels = [...new Set(rawTestData.filter(t => t.result.toUpperCase() !== 'OK').map(t => t.model))];
+                document.getElementById('totalModelsVal').textContent = uniqueActiveModels.length;
+            }
+
+            const uniqueInspections = new Map();
+            [...dataForMetrics].reverse().forEach(item => {
+                const key = `${item.model}-${item.inspection}`;
+                if (!uniqueInspections.has(key)) {
+                    uniqueInspections.set(key, item);
+                }
+            });
+
+            const uniqueTests = Array.from(uniqueInspections.values());
+
+            const totalTestsUnique = uniqueTests.length;
+            const completedTestsUnique = uniqueTests.filter(t => t.result.toUpperCase() === 'OK').length;
+            const percentCompleted = totalTestsUnique > 0 ? Math.round((completedTestsUnique / totalTestsUnique) * 100) : 0;
+
+            const pvTests = uniqueTests.filter(t => t.WO === 'PV');
+            const pmpTests = uniqueTests.filter(t => t.WO === 'PMP');
+
+            const totalPV = pvTests.length;
+            const completedPV = pvTests.filter(t => t.result.toUpperCase() === 'OK').length;
+            const percentPV = totalPV > 0 ? Math.round((completedPV / totalPV) * 100) : 0;
+
+            const totalPMP = pmpTests.length;
+            const completedPMP = pmpTests.filter(t => t.result.toUpperCase() === 'OK').length;
+            const percentPMP = totalPMP > 0 ? Math.round((completedPMP / totalPMP) * 100) : 0;
+
+            document.getElementById('overallProgressVal').textContent = `${percentCompleted}%`;
+            document.getElementById('overallProgressBar').style.width = `${percentCompleted}%`;
+            document.getElementById('overallProgressBar').style.backgroundColor = percentCompleted === 100 ? 'var(--color-ok)' : 'var(--color-highlight)';
+
+            document.getElementById('pvProgressVal').textContent = `${percentPV}%`;
+            document.getElementById('pvProgressBar').style.width = `${percentPV}%`;
+            document.getElementById('pvProgressBar').style.backgroundColor = 'var(--color-pv)';
+
+            document.getElementById('pmpProgressVal').textContent = `${percentPMP}%`;
+            document.getElementById('pmpProgressBar').style.width = `${percentPMP}%`;
+            document.getElementById('pmpProgressBar').style.backgroundColor = 'var(--color-pmp)';
+
+            const runningTests = uniqueTests.filter(t => t.result.toUpperCase() === 'PROGRESS');
+            const totalProgress = runningTests.reduce((sum, t) => sum + t.progress, 0);
+            const avgProgress = runningTests.length > 0 ? Math.round(totalProgress / runningTests.length) : 0;
+
+            document.getElementById('percentProgressVal').textContent = `${avgProgress}%`;
+            document.getElementById('progressExecutionBar').style.width = `${avgProgress}%`;
+            document.getElementById('progressExecutionBar').style.backgroundColor = 'var(--color-progress-running)';
+
+            const totalHours = uniqueTests.filter(t => t.result.toUpperCase() !== 'OK').reduce((sum, t) => sum + t.hours, 0);
+            document.getElementById('totalHoursVal').innerHTML = `<i class="fa-regular fa-clock" style="font-size: 0.8em;margin-right: 5px; color: var(--color-text-dark);"></i> ${totalHours} hrs`;
+
+            const gradeBTests = uniqueTests.filter(t => t.grade.toUpperCase() === 'B' && t.result.toUpperCase() !== 'OK').length;
+            document.getElementById('gradeBVal').textContent = gradeBTests;
+
+            const criticalPending = uniqueTests.filter(t => t.inspection.toUpperCase().includes('(CRITICAL)') && (t.result.toUpperCase() === 'PENDING' || t.result.toUpperCase() === 'HOLD')).length;
+            const alertBar = document.getElementById('alert-bar');
+            const alertCount = document.getElementById('alertCount');
+            alertCount.textContent = criticalPending;
+            alertBar.style.display = criticalPending > 0 ? 'block' : 'none';
+        }
+
+        function init() {
+            activeTests = rawTestData.filter(item => item.result.toUpperCase() !== 'OK');
+            historyTests = rawTestData;
+
+            const selectTodos = document.getElementById('modeloSelect_Todos');
+            const statusSelectTodos = document.getElementById('statusSelect_Todos');
+            const applyFilterTodos = () => {
+                const selectedModels = Array.from(selectTodos.selectedOptions).map(option => option.value).filter(val => val !== '');
+                const statusFilter = statusSelectTodos.value.toUpperCase();
+                filterAndRenderCards('todos', selectedModels, statusFilter);
+            };
+            if (selectTodos) { selectTodos.addEventListener('change', applyFilterTodos); }
+            if (statusSelectTodos) { statusSelectTodos.addEventListener('change', applyFilterTodos); }
+
+            const monitorSelect = document.getElementById('modeloSelect_Monitor');
+            if (monitorSelect) {
+                monitorSelect.addEventListener('change', (event) => {
+                    const selectedModel = event.target.value;
+                    updateMetrics(selectedModel);
+                    renderModelTestCards(selectedModel);
+                });
+            }
+            
+            const historySelect = document.getElementById('modeloSelect_Historico');
+            if (historySelect) {
+                historySelect.addEventListener('change', (event) => {
+                    const selectedModel = event.target.value;
+                    filterAndRenderCards('historico', selectedModel ? [selectedModel] : [], '');
+                });
+            }
+
+            populateSelect(rawTestData, 'modeloSelect_Todos', true);
+            populateSelect(rawTestData, 'modeloSelect_Monitor', false);
+            populateSelect(rawTestData, 'modeloSelect_Historico', false); 
+            
+            showTab(null, 'visao_modelo'); // Abar de volta para a Visão Geral para exibir a modificação
+        }
+        window.showTab = showTab;
+        window.selectModelAndSwitchTab = selectModelAndSwitchTab;
+    </script>
+</body>
+</html>
